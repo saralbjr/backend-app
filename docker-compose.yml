@@ -1,32 +1,65 @@
+networks:
+  backend:
+    driver: bridge
 
 services:
-  # PostgreSQL database container
   db:
-    image: postgres:15-alpine      # official Postgres image
+    image: postgres:15-alpine
+    container_name: db
     restart: always
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: myapp
     ports:
-      - "5432:5432"                # host:container
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data  # persist data
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d myapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # your Node.js app container
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6380:6379"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   app:
-    build: .                       # build from Dockerfile in current dir
+    build: .
+    container_name: app
     restart: always
     ports:
       - "3000:3000"
+    env_file:
+      - .env
     environment:
-      DATABASE_URL: postgresql://postgres:1234@db:5432/myapp
-      JWT_SECRET: your_secret_here
-      JWT_EXPIRES_IN: 7d
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/myapp
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    networks:
+      - backend
+    command: sh -c "npx prisma migrate deploy && npm run dev"
+    volumes:
+      - .:/app
+      - /app/node_modules
     depends_on:
-      - db   
-
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres_data:
-                            # start db container first

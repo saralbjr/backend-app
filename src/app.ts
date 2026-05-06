@@ -21,9 +21,9 @@ app.use(express.json());
 // 2. Custom middleware for logging every request received by the server
 app.use(requestLogger);
 
-// 3. Mount the user routes on the '/users' path
-app.use('/users', userRouter);
-app.use('/auth', authRouter);
+// 3. Mount the routes under the '/api' prefix
+app.use('/api/users', userRouter);
+app.use('/api/auth', authRouter);
 
 
 // 4. Handle 404 - Not Found. This middleware executes if no route matches the request.
