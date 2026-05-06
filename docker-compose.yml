@@ -1,0 +1,32 @@
+
+services:
+  # PostgreSQL database container
+  db:
+    image: postgres:15-alpine      # official Postgres image
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: myapp
+    ports:
+      - "5432:5432"                # host:container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # persist data
+
+  # your Node.js app container
+  app:
+    build: .                       # build from Dockerfile in current dir
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:1234@db:5432/myapp
+      JWT_SECRET: your_secret_here
+      JWT_EXPIRES_IN: 7d
+    depends_on:
+      - db   
+
+
+volumes:
+  postgres_data:
+                            # start db container first
